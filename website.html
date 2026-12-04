@@ -1,0 +1,26 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<div id="content"></div>
+
+<script>
+const page = localStorage.getItem("page") || "home";
+
+history.replaceState(null, "", "/" + encodeURIComponent(page));
+
+const texts = {
+  home: "Головна сторінка",
+  about: "Про нас",
+  contact: "Контакти"
+};
+
+document.getElementById("content").textContent =
+  texts[page] || "Сторінку не знайдено";
+</script>
+</body>
+</html>
