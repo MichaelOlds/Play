@@ -1,0 +1,123 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoundCloud RSS</title>
+<style>
+body {
+    background: #181818;
+    color: white;
+    font-family: Arial, sans-serif;
+    max-width: 850px;
+    margin: 30px auto;
+    padding: 15px;
+}
+h1 { color: #ff5500; }
+.item {
+    background: #282828;
+    padding: 20px;
+    margin: 15px 0;
+    border-radius: 10px;
+}
+.item h2 { font-size: 20px; }
+.date { color: #aaa; font-size: 13px; }
+a { color: #ff5500; }
+.description { line-height: 1.5; }
+button {
+    background: #ff5500;
+    color: white;
+    border: 0;
+    padding: 12px 20px;
+    cursor: pointer;
+    border-radius: 5px;
+}
+</style>
+</head>
+<body>
+
+<h1>SoundCloud RSS</h1>
+<button onclick="loadRSS()">Оновити</button>
+<p id="status">Завантаження...</p>
+<div id="feed"></div>
+
+<script>
+const RSS_URL = "https://feeds.soundcloud.com/users/soundcloud:users:243635960/sounds.rss";
+
+async function loadRSS() {
+    const status = document.getElementById("status");
+    const feed = document.getElementById("feed");
+
+    status.textContent = "Завантаження...";
+    feed.innerHTML = "";
+
+    try {
+        const response = await fetch(RSS_URL);
+
+        if (!response.ok) {
+            throw new Error("HTTP " + response.status);
+        }
+
+        const xmlText = await response.text();
+        const xml = new DOMParser().parseFromString(
+            xmlText, "application/xml"
+        );
+
+        if (xml.querySelector("parsererror")) {
+            throw new Error("Помилка XML");
+        }
+
+        const items = xml.querySelectorAll("item");
+
+        status.textContent = "Публікацій: " + items.length;
+
+        items.forEach(item => {
+            const title = item.querySelector("title")?.textContent || "";
+            const description = item.querySelector("description")?.textContent || "";
+            const link = item.querySelector("link")?.textContent || "#";
+            const pubDate = item.querySelector("pubDate")?.textContent || "";
+
+            const div = document.createElement("div");
+            div.className = "item";
+
+            const heading = document.createElement("h2");
+            heading.textContent = title;
+
+            const date = document.createElement("div");
+            date.className = "date";
+            date.textContent = pubDate
+                ? new Date(pubDate).toLocaleString("uk-UA")
+                : "";
+
+            const desc = document.createElement("div");
+            desc.className = "description";
+
+            const parsed = new DOMParser().parseFromString(
+                description, "text/html"
+            );
+            parsed.querySelectorAll("script, iframe, object, embed")
+                .forEach(el => el.remove());
+            desc.innerHTML = parsed.body.innerHTML;
+
+            const anchor = document.createElement("a");
+            anchor.href = link;
+            anchor.target = "_blank";
+            anchor.rel = "noopener noreferrer";
+            anchor.textContent = "Відкрити на SoundCloud";
+
+            div.append(heading, date, desc, anchor);
+            feed.appendChild(div);
+        });
+
+    } catch (error) {
+        status.textContent = "Помилка: " + error.message +
+            ". Можливо, SoundCloud блокує CORS.";
+    }
+}
+
+loadRSS();
+</script>
+
+</body>
+</html>
